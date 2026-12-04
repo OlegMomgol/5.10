@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    /* Полоса заряда батареи */
+    .battery-panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 20px 24px;
+        margin-bottom: 32px;
+        box-shadow: 0 0 24px rgba(0, 0, 0, 0.4);
+    }
+    .battery-title {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        color: var(--muted);
+        margin-bottom: 12px;
+    }
+    .battery-bar {
+        width: 100%;
+        height: 26px;
+        background: #05080c;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        overflow: hidden;
+        position: relative;
+    }
+    .battery-fill {
+        height: 100%;
+        transition: width 0.6s ease;
+        box-shadow: 0 0 16px currentColor;
+    }
+    .battery-fill.green  { background: var(--green);  color: var(--green);  }
+    .battery-fill.orange { background: #f39c12;       color: #f39c12;       }
+    .battery-fill.red    { background: var(--red);    color: var(--red);    }
+
+    .battery-label {
+        margin-top: 10px;
+        font-size: 14px;
+        display: flex;
+        justify-content: space-between;
+        color: var(--muted);
+    }
+    .battery-label strong { font-size: 18px; }
+
+    /* Сетка подсистем */
+    .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 18px;
+    }
+    .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-left-width: 5px;
+        border-radius: 10px;
+        padding: 18px 20px;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+    .card.ok       { border-left-color: var(--green); }
+    .card.warning  { border-left-color: var(--yellow); }
+    .card.critical { border-left-color: var(--red); }
+
+    .card-title {
+        font-size: 15px;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .dot { font-size: 14px; }
+    .dot.ok       { color: var(--green);  text-shadow: 0 0 8px var(--green); }
+    .dot.warning  { color: var(--yellow); text-shadow: 0 0 8px var(--yellow); }
+    .dot.critical { color: var(--red);    text-shadow: 0 0 8px var(--red); }
+
+    .card-value { font-size: 26px; color: var(--accent); }
+    .card-value small { font-size: 13px; color: var(--muted); }
+
+    .badge {
+        display: inline-block;
+        margin-top: 10px;
+        padding: 4px 10px;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        border-radius: 4px;
+    }
+    .badge.critical {
+        background: rgba(231, 76, 60, 0.15);
+        color: var(--red);
+        border: 1px solid var(--red);
+    }
+    .badge.overheat {
+        background: rgba(241, 196, 15, 0.12);
+        color: var(--yellow);
+        border: 1px solid var(--yellow);
+    }
+
+    .empty {
+        text-align: center;
+        color: var(--muted);
+        padding: 60px 0;
+        font-style: italic;
+    }
+</style>
+
+<!-- === Полоса заряда батареи === -->
+<section class="battery-panel">
+    <div class="battery-title">Заряд батареи</div>
+    <div class="battery-bar">
+        <div class="battery-fill
+            {% if battery < 20 %}red
+            {% elif battery < 50 %}orange
+            {% else %}green{% endif %}"
+            style="width: {{ battery }}%;">
+        </div>
+    </div>
+    <div class="battery-label">
+        <span>Уровень энергии</span>
+        <strong>{{ (battery / 100 * 100) | round }}%</strong>
+    </div>
+</section>
+
+<!-- === Подсистемы === -->
+{% if subsystems %}
+    <div class="grid">
+        {% for s in subsystems %}
+            <div class="card {{ s.status }}">
+                <div class="card-title">
+                    <span class="dot {{ s.status }}">●</span>
+                    {{ s.name }}
+                </div>
+
+                <div class="card-value">
+                    {{ s.value }} <small>{{ s.unit }}</small>
+                </div>
+
+                {% if s.status == "critical" %}
+                    <span class="badge critical">▲ ТРЕБУЕТ ВНИМАНИЯ</span>
+                {% endif %}
+
+                {% if s.value > 90 %}
+                    <span class="badge overheat">▲ перегрев</span>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty">Все системы отключены</div>
+{% endif %}
+{% endblock %}
